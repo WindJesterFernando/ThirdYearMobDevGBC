@@ -49,7 +49,20 @@ public class Bootstrapper : MonoBehaviour
 
         debugQueue = new Queue<DebugQueueAbstractAction>();
 
-        PathFinding.GetShortestPath();
+        LinkedList<Tile> shortestPath = PathFinding.GetShortestPath();
+
+        if (shortestPath != null)
+        {
+            EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
+
+            foreach (Tile t in shortestPath)
+            {
+                EnqueueDebugAction(new DebugQueueTileColourChange(this, t, UnityEngine.Color.red + UnityEngine.Color.blue));
+                //bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("score == " + t.shortestPathScore));
+                EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
+            }
+        }
+
 
     }
 

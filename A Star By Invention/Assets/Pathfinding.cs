@@ -308,17 +308,19 @@ static public class PathFinding
                 break;
             if (endHasBeenFound)
             {
-                #region Get Shortest Path
+                #region Gather Shortest Path In List
 
                 LinkedList<Tile> shortestPath = new LinkedList<Tile>();
-
-                UnityEngine.Debug.Log("end tile score == " + endTile.shortestPathScore);
-
                 shortestPath.AddFirst(endTile);
 
+                //UnityEngine.Debug.Log("end tile score == " + endTile.shortestPathScore);
+
+                Tile pathingTile;
+                
                 do
                 {
-                    int toLookFor = shortestPath.First.Value.shortestPathScore - 1;
+                    pathingTile = shortestPath.First.Value;
+                    int toLookFor = pathingTile.shortestPathScore - 1;
 
                     foreach (Tile t in map)
                     {
@@ -329,30 +331,15 @@ static public class PathFinding
                             break;
                         }
                     }
-                } while (shortestPath.First.Value != startTile);
-
-
-                bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
-
-                foreach (Tile t in shortestPath)
-                {
-                    bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.red + UnityEngine.Color.blue));
-                    //bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("score == " + t.shortestPathScore));
-                    bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
-                }
+                } while (pathingTile != startTile);
 
                 #endregion
 
-
-
-                break;
+                return shortestPath;
             }
 
             #endregion
         }
-
-
-
 
         return new LinkedList<Tile>();
     }
