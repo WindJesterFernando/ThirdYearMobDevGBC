@@ -116,12 +116,26 @@ static public class PathFinding
 
             #region Debug Info
 
-            UnityEngine.Debug.Log("number of tilesToExplore == " + tilesToExplore.Count);
-            UnityEngine.Debug.Log("number of tilesAlreadyExplored == " + tilesAlreadyExplored.Count);
+            bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesToExplore == " + tilesToExplore.Count));
+            bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesAlreadyExplored == " + tilesAlreadyExplored.Count));
 
-            bootstrapper.EnqueueTilesForDebugAnimation(tilesToExplore);
+            foreach (Tile t in tilesAlreadyExplored)
+            {
+                bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.blue));
+            }
+
+            foreach (Tile t in tilesToExplore)
+            {
+                bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.yellow));
+                bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
+
+            }
+
+            bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
 
             #endregion
+
+            #region Exit Loop Conditions
 
             bool noMoreTilesToExplore = tilesToExplore.Count == 0;
             bool endHasBeenFound = ListContainsTile(tilesToExplore, endTile);
@@ -130,6 +144,8 @@ static public class PathFinding
                 break;
             if (endHasBeenFound)
                 break;
+                
+            #endregion
         }
 
         return false;

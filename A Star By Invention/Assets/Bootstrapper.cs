@@ -7,12 +7,7 @@ public class Bootstrapper : MonoBehaviour
 
     GameObject agent;
 
-    Queue<DebugQueueTileColourChange> debugQueue;
-
-    float timeSinceLastDebugQueueTileColourChange;
-    const float TimeToWaitBetweenDebugQueueTileColourChanges = 0.25f;
-
-    int colorToUse = 0;
+    Queue<DebugQueueAbstractAction> debugQueue;
 
     void Start()
     {
@@ -52,36 +47,36 @@ public class Bootstrapper : MonoBehaviour
 
         #endregion
 
-        debugQueue = new Queue<DebugQueueTileColourChange>();
+        debugQueue = new Queue<DebugQueueAbstractAction>();
 
         PathFinding.DoesPathExist();
 
     }
 
-    public GameObject CreateMapTile(Tile mapCoord)
+    public GameObject CreateMapTile(Tile tileCoord)
     {
         GameObject tile = new GameObject();
-        tile.name = "tile " + mapCoord.x + "," + mapCoord.y;
+        tile.name = "tile " + tileCoord.x + "," + tileCoord.y;
 
         tile.AddComponent<SpriteRenderer>();
         SpriteRenderer sr = tile.GetComponent<SpriteRenderer>();
         sr.sprite = Resources.Load<Sprite>("Square");
 
         Vector2 positionOffSet = new Vector2((PathFinding.MapSizeX / 2f - 0.5f), (PathFinding.MapSizeX / 2f - 0.5f));
-        tile.transform.position = new Vector3(mapCoord.x - positionOffSet.x, mapCoord.y - positionOffSet.y, 0);
+        tile.transform.position = new Vector3(tileCoord.x - positionOffSet.x, tileCoord.y - positionOffSet.y, 0);
 
         return tile;
     }
 
-    public void SetAgentPositionToTile(Tile mapCoord)
+    public void SetAgentPositionToTile(Tile tileCoord)
     {
-        Vector3 tilePos = map[mapCoord.x, mapCoord.y].transform.position;
+        Vector3 tilePos = map[tileCoord.x, tileCoord.y].transform.position;
         agent.transform.position = tilePos;
     }
 
-    public void HighlightTiles(LinkedList<Tile> mapCoords, Color color)
+    public void HighlightTiles(LinkedList<Tile> tileCoords, Color color)
     {
-        foreach (Tile mc in mapCoords)
+        foreach (Tile mc in tileCoords)
         {
             map[mc.x, mc.y].GetComponent<SpriteRenderer>().color = color;
         }
@@ -91,65 +86,23 @@ public class Bootstrapper : MonoBehaviour
     {
         if (debugQueue.Count > 0)
         {
-            timeSinceLastDebugQueueTileColourChange -= Time.deltaTime;
+            DebugQueueAbstractAction abstractAction = (DebugQueueAbstractAction)debugQueue.Peek();
+            abstractAction.PerformAction();
 
-            if (timeSinceLastDebugQueueTileColourChange <= 0)
-            {
-                timeSinceLastDebugQueueTileColourChange = TimeToWaitBetweenDebugQueueTileColourChanges;
-
-                DebugQueueTileColourChange debugQueueTileColourChange = debugQueue.Dequeue();
-                Tile coord = debugQueueTileColourChange.mapCoord;
-
-                GameObject tile = map[coord.x, coord.y];
-                tile.GetComponent<SpriteRenderer>().color = debugQueueTileColourChange.colour;
-            }
+            if (abstractAction.IsDone())
+                debugQueue.Dequeue();
         }
     }
 
-    public void EnqueueVisualDebug(DebugQueueTileColourChange debugQueueTileColourChange)
+    public void EnqueueDebugAction(DebugQueueAbstractAction debugQueueAbstractAction)
     {
-        debugQueue.Enqueue(debugQueueTileColourChange);
+        debugQueue.Enqueue(debugQueueAbstractAction);
     }
 
-    public void EnqueueTilesForDebugAnimation(LinkedList<Tile> tilesToExplore)
+    public GameObject[,] GetMap()
     {
-        UnityEngine.Color color = UnityEngine.Color.green;
-
-        if (colorToUse == 0)
-            color = UnityEngine.Color.blue;
-
-        else if (colorToUse == 1)
-            color = UnityEngine.Color.red;
-
-        else if (colorToUse == 2)
-            color = UnityEngine.Color.yellow;
-
-        else
-            colorToUse = -1;
-
-        colorToUse++;
-
-        foreach (Tile mc in tilesToExplore)
-        {
-            EnqueueVisualDebug(new DebugQueueTileColourChange(mc, color));
-        }
+        return map;
     }
 
-    //ListContainsMapCoord
-    //MapCoordIsInList
-    //CheckListForSpecificMapCoord
-    //DoesListOfMapCoordsContainSpecificMapCoord
-}
-
-public class DebugQueueTileColourChange
-{
-    public Tile mapCoord;
-    public Color colour;
-
-    public DebugQueueTileColourChange(Tile mapCoord, Color colour)
-    {
-        this.mapCoord = mapCoord;
-        this.colour = colour;
-    }
 }
 
