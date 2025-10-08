@@ -1,0 +1,199 @@
+using System.Collections.Generic;
+
+public class Tile
+{
+    public int x, y;
+
+    public bool isObstacle;
+
+    public Tile(int x, int y)
+    {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+static public class PathFinding
+{
+    static Tile[,] map;
+
+    static Tile startTile, endTile;
+
+    public const int MapSizeX = 10, MapSizeY = 10;
+
+    static Bootstrapper bootstrapper;
+
+    static public void Init(Bootstrapper bootstrapper)
+    {
+        PathFinding.bootstrapper = bootstrapper;
+
+        startTile = new Tile(0, 0);
+        endTile = new Tile(9, 9);
+
+        #region Setup Map Tiles
+
+        map = new Tile[PathFinding.MapSizeX, PathFinding.MapSizeY];
+
+        for (int x = 0; x < PathFinding.MapSizeX; x++)
+        {
+            for (int y = 0; y < PathFinding.MapSizeY; y++)
+            {
+                Tile tile = new Tile(x, y);
+                map[x, y] = tile;
+            }
+        }
+
+        #endregion
+
+        #region Setup Obstacle Tiles
+
+        map[0, 3].isObstacle = true;
+        map[1, 3].isObstacle = true;
+        map[2, 3].isObstacle = true;
+
+        map[1, 8].isObstacle = true;
+        map[2, 8].isObstacle = true;
+        map[3, 8].isObstacle = true;
+
+        for (int i = 0; i < MapSizeY - 1; i++)
+        {
+            map[4, i].isObstacle = true;
+        }
+
+        for (int i = 1; i < MapSizeY; i++)
+        {
+            map[7, i].isObstacle = true;
+        }
+
+        #endregion
+    }
+
+    static public bool DoesPathExist()
+    {
+        LinkedList<Tile> tilesToExplore = new LinkedList<Tile>();
+        LinkedList<Tile> tilesAlreadyExplored = new LinkedList<Tile>();
+
+        tilesToExplore.AddLast(startTile);
+
+        #region Check if Search is Valid
+
+        if (!TileIsValidToMoveTo(startTile.x, startTile.y))
+            return false;
+
+        if (!TileIsValidToMoveTo(endTile.x, endTile.y))
+            return false;
+
+        if (startTile == endTile)
+            return true;
+
+        #endregion 
+
+        while (true)
+        {
+            #region GetNeighbours
+
+            LinkedList<Tile> newNeighbours = new LinkedList<Tile>();
+            foreach (Tile t in tilesToExplore)
+            {
+                foreach (Tile nt in GetNeighbouringTiles(t))
+                    newNeighbours.AddLast(nt);
+
+                tilesAlreadyExplored.AddLast(t);
+            }
+
+            tilesToExplore.Clear();
+
+            foreach (Tile nt in newNeighbours)
+            {
+                if (ListContainsTile(tilesAlreadyExplored, nt))
+                    continue;
+
+                if (!ListContainsTile(tilesToExplore, nt))
+                    tilesToExplore.AddLast(nt);
+            }
+
+            #endregion
+
+            #region Debug Info
+
+            UnityEngine.Debug.Log("number of tilesToExplore == " + tilesToExplore.Count);
+            UnityEngine.Debug.Log("number of tilesAlreadyExplored == " + tilesAlreadyExplored.Count);
+
+            bootstrapper.EnqueueTilesForDebugAnimation(tilesToExplore);
+
+            #endregion
+
+            bool noMoreTilesToExplore = tilesToExplore.Count == 0;
+            bool endHasBeenFound = ListContainsTile(tilesToExplore, endTile);
+
+            if (noMoreTilesToExplore)
+                break;
+            if (endHasBeenFound)
+                break;
+        }
+
+        return false;
+    }
+
+    static public LinkedList<Tile> GetNeighbouringTiles(Tile tile)
+    {
+        LinkedList<Tile> neighbouringTiles = new LinkedList<Tile>();
+
+        if (TileIsValidToMoveTo(tile.x - 1, tile.y))
+            neighbouringTiles.AddLast(map[tile.x - 1, tile.y]);
+
+        if (TileIsValidToMoveTo(tile.x + 1, tile.y))
+            neighbouringTiles.AddLast(map[tile.x + 1, tile.y]);
+
+        if (TileIsValidToMoveTo(tile.x, tile.y - 1))
+            neighbouringTiles.AddLast(map[tile.x, tile.y - 1]);
+
+        if (TileIsValidToMoveTo(tile.x, tile.y + 1))
+            neighbouringTiles.AddLast(map[tile.x, tile.y + 1]);
+
+        return neighbouringTiles;
+    }
+
+    static public bool TileIsValidToMoveTo(int x, int y)
+    {
+        if (x < 0)
+            return false;
+
+        if (y < 0)
+            return false;
+
+        if (x >= MapSizeX)
+            return false;
+
+        if (y >= MapSizeY)
+            return false;
+
+        if (map[x, y].isObstacle)
+            return false;
+
+        return true;
+    }
+
+    static public bool ListContainsTile(LinkedList<Tile> tiles, Tile tileToCheckFor)
+    {
+        foreach (Tile t in tiles)
+        {
+            if (t.x == tileToCheckFor.x && t.y == tileToCheckFor.y)
+                return true;
+        }
+        return false;
+    }
+
+    static public LinkedList<Tile> GetObstacleTiles()
+    {
+        LinkedList<Tile> obstacleTiles = new LinkedList<Tile>();
+
+        foreach (Tile t in map)
+        {
+            if (t.isObstacle)
+                obstacleTiles.AddLast(t);
+        }
+        return obstacleTiles;
+    }
+
+}
