@@ -6,10 +6,24 @@ public class Tile
 
     public bool isObstacle;
 
+    public int shortestPathScore;
+
     public Tile(int x, int y)
     {
         this.x = x;
         this.y = y;
+    }
+}
+
+public class NeighbouringTiles
+{
+    public Tile tileExploredFrom;
+    public Tile newTileFound;
+
+    public NeighbouringTiles(Tile tileExploredFrom, Tile newTileFound)
+    {
+        this.tileExploredFrom = tileExploredFrom;
+        this.newTileFound = newTileFound;
     }
 }
 
@@ -27,9 +41,6 @@ static public class PathFinding
     {
         PathFinding.bootstrapper = bootstrapper;
 
-        startTile = new Tile(0, 0);
-        endTile = new Tile(9, 9);
-
         #region Setup Map Tiles
 
         map = new Tile[PathFinding.MapSizeX, PathFinding.MapSizeY];
@@ -44,6 +55,9 @@ static public class PathFinding
         }
 
         #endregion
+
+        startTile = map[0, 0];
+        endTile = map[9, 9];
 
         #region Setup Obstacle Tiles
 
@@ -86,7 +100,7 @@ static public class PathFinding
         if (startTile == endTile)
             return true;
 
-        #endregion 
+        #endregion
 
         while (true)
         {
@@ -143,7 +157,7 @@ static public class PathFinding
                 break;
             if (endHasBeenFound)
                 break;
-                
+
             #endregion
         }
 
@@ -209,6 +223,138 @@ static public class PathFinding
                 obstacleTiles.AddLast(t);
         }
         return obstacleTiles;
+    }
+
+    static public LinkedList<Tile> GetShortestPath()
+    {
+        LinkedList<Tile> tilesToExplore = new LinkedList<Tile>();
+        LinkedList<Tile> tilesAlreadyExplored = new LinkedList<Tile>();
+
+        tilesToExplore.AddLast(startTile);
+
+        #region Check if Search is Valid
+
+        if (!TileIsValidToMoveTo(startTile.x, startTile.y))
+            return null;
+
+        if (!TileIsValidToMoveTo(endTile.x, endTile.y))
+            return null;
+
+        if (startTile == endTile)
+            return new LinkedList<Tile>();
+
+        #endregion
+
+        while (true)
+        {
+            #region GetNeighbours
+
+            LinkedList<NeighbouringTiles> newNeighbours = new LinkedList<NeighbouringTiles>();
+            foreach (Tile t in tilesToExplore)
+            {
+                foreach (Tile nt in GetNeighbouringTiles(t))
+                    newNeighbours.AddLast(new NeighbouringTiles(t, nt));
+
+                tilesAlreadyExplored.AddLast(t);
+            }
+
+            tilesToExplore.Clear();
+
+            foreach (NeighbouringTiles nt in newNeighbours)
+            {
+                if (ListContainsTile(tilesAlreadyExplored, nt.newTileFound))
+                {
+                    //check if newest connection has a shorter path to tile, update if so
+
+                    continue;
+                }
+
+                if (!ListContainsTile(tilesToExplore, nt.newTileFound))
+                {
+                    tilesToExplore.AddLast(nt.newTileFound);
+                    nt.newTileFound.shortestPathScore = nt.tileExploredFrom.shortestPathScore + 1;
+                }
+            }
+
+            #endregion
+
+            #region Debug Info
+
+            // bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesToExplore == " + tilesToExplore.Count));
+            // bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesAlreadyExplored == " + tilesAlreadyExplored.Count));
+
+            foreach (Tile t in tilesAlreadyExplored)
+            {
+                bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.blue));
+            }
+
+            foreach (Tile t in tilesToExplore)
+            {
+                bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.yellow));
+                //bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("score == " + t.shortestPathScore));
+                bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
+            }
+
+            //bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
+
+            #endregion
+
+            #region Exit Loop Conditions
+
+            bool noMoreTilesToExplore = tilesToExplore.Count == 0;
+            bool endHasBeenFound = ListContainsTile(tilesToExplore, endTile);
+
+            if (noMoreTilesToExplore)
+                break;
+            if (endHasBeenFound)
+            {
+                #region Get Shortest Path
+
+                LinkedList<Tile> shortestPath = new LinkedList<Tile>();
+
+                UnityEngine.Debug.Log("end tile score == " + endTile.shortestPathScore);
+
+                shortestPath.AddFirst(endTile);
+
+                do
+                {
+                    int toLookFor = shortestPath.First.Value.shortestPathScore - 1;
+
+                    foreach (Tile t in map)
+                    {
+                        if (t.shortestPathScore == toLookFor)
+                        {
+                            shortestPath.AddFirst(t);
+                            //UnityEngine.Debug.Log(t.x + "," + t.y);
+                            break;
+                        }
+                    }
+                } while (shortestPath.First.Value != startTile);
+
+
+                bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
+
+                foreach (Tile t in shortestPath)
+                {
+                    bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.red + UnityEngine.Color.blue));
+                    //bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("score == " + t.shortestPathScore));
+                    bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
+                }
+
+                #endregion
+
+
+
+                break;
+            }
+
+            #endregion
+        }
+
+
+
+
+        return new LinkedList<Tile>();
     }
 
 }

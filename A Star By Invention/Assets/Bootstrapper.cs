@@ -49,7 +49,7 @@ public class Bootstrapper : MonoBehaviour
 
         debugQueue = new Queue<DebugQueueAbstractAction>();
 
-        PathFinding.DoesPathExist();
+        PathFinding.GetShortestPath();
 
     }
 
