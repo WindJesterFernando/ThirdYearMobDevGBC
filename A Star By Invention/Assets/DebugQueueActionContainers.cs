@@ -16,6 +16,7 @@ public class DebugQueueTileColourChange : DebugQueueAbstractAction
     {
         this.tileCoord = tileCoord;
         this.colour = colour;
+        this.bootstrapper = bootstrapper;
     }
 
     public override bool IsDone()
