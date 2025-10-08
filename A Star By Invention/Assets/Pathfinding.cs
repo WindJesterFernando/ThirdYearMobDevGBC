@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using Unity.VisualScripting;
 
 public class Tile
 {
@@ -7,6 +10,8 @@ public class Tile
     public bool isObstacle;
 
     public int shortestPathScore;
+
+    public float distanceToEnd;
 
     public Tile(int x, int y)
     {
@@ -31,8 +36,6 @@ static public class PathFinding
 {
     static Tile[,] map;
 
-    static Tile startTile, endTile;
-
     public const int MapSizeX = 10, MapSizeY = 10;
 
     static Bootstrapper bootstrapper;
@@ -56,9 +59,6 @@ static public class PathFinding
 
         #endregion
 
-        startTile = map[0, 0];
-        endTile = map[9, 9];
-
         #region Setup Obstacle Tiles
 
         map[0, 3].isObstacle = true;
@@ -76,92 +76,13 @@ static public class PathFinding
 
         for (int i = 1; i < MapSizeY; i++)
         {
+            if (i == 3)
+            //if (i == 5)
+            continue;
             map[7, i].isObstacle = true;
         }
 
         #endregion
-    }
-
-    static public bool DoesPathExist()
-    {
-        LinkedList<Tile> tilesToExplore = new LinkedList<Tile>();
-        LinkedList<Tile> tilesAlreadyExplored = new LinkedList<Tile>();
-
-        tilesToExplore.AddLast(startTile);
-
-        #region Check if Search is Valid
-
-        if (!TileIsValidToMoveTo(startTile.x, startTile.y))
-            return false;
-
-        if (!TileIsValidToMoveTo(endTile.x, endTile.y))
-            return false;
-
-        if (startTile == endTile)
-            return true;
-
-        #endregion
-
-        while (true)
-        {
-            #region GetNeighbours
-
-            LinkedList<Tile> newNeighbours = new LinkedList<Tile>();
-            foreach (Tile t in tilesToExplore)
-            {
-                foreach (Tile nt in GetNeighbouringTiles(t))
-                    newNeighbours.AddLast(nt);
-
-                tilesAlreadyExplored.AddLast(t);
-            }
-
-            tilesToExplore.Clear();
-
-            foreach (Tile nt in newNeighbours)
-            {
-                if (ListContainsTile(tilesAlreadyExplored, nt))
-                    continue;
-
-                if (!ListContainsTile(tilesToExplore, nt))
-                    tilesToExplore.AddLast(nt);
-            }
-
-            #endregion
-
-            #region Debug Info
-
-            bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesToExplore == " + tilesToExplore.Count));
-            bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesAlreadyExplored == " + tilesAlreadyExplored.Count));
-
-            foreach (Tile t in tilesAlreadyExplored)
-            {
-                bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.blue));
-            }
-
-            foreach (Tile t in tilesToExplore)
-            {
-                bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.yellow));
-                //bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
-            }
-
-            bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
-
-            #endregion
-
-            #region Exit Loop Conditions
-
-            bool noMoreTilesToExplore = tilesToExplore.Count == 0;
-            bool endHasBeenFound = ListContainsTile(tilesToExplore, endTile);
-
-            if (noMoreTilesToExplore)
-                break;
-            if (endHasBeenFound)
-                break;
-
-            #endregion
-        }
-
-        return false;
     }
 
     static public LinkedList<Tile> GetNeighbouringTiles(Tile tile)
@@ -225,8 +146,11 @@ static public class PathFinding
         return obstacleTiles;
     }
 
-    static public LinkedList<Tile> GetShortestPath()
+    static public LinkedList<Tile> GetShortestPath(int startX, int startY, int endX, int endY)
     {
+        Tile startTile = map[startX, startY];
+        Tile endTile = map[endX, endY];
+
         LinkedList<Tile> tilesToExplore = new LinkedList<Tile>();
         LinkedList<Tile> tilesAlreadyExplored = new LinkedList<Tile>();
 
@@ -245,23 +169,45 @@ static public class PathFinding
 
         #endregion
 
+        #region Calculate Distance to End for Each Tile
+
+        for (int x = 0; x < PathFinding.MapSizeX; x++)
+        {
+            for (int y = 0; y < PathFinding.MapSizeY; y++)
+            {
+                float xDis = (MathF.Abs(x - endTile.x));
+                float yDis = (MathF.Abs(y - endTile.y));
+                map[x, y].distanceToEnd = MathF.Sqrt(xDis * xDis + yDis * yDis);
+            }
+        }
+
+        #endregion
+
         while (true)
         {
             #region GetNeighbours
 
             LinkedList<NeighbouringTiles> newNeighbours = new LinkedList<NeighbouringTiles>();
+
+            Tile toExploreFromNext = null;
+
             foreach (Tile t in tilesToExplore)
             {
-                foreach (Tile nt in GetNeighbouringTiles(t))
-                    newNeighbours.AddLast(new NeighbouringTiles(t, nt));
-
-                tilesAlreadyExplored.AddLast(t);
+                if (toExploreFromNext == null)
+                    toExploreFromNext = t;
+                else if (toExploreFromNext.distanceToEnd > t.distanceToEnd)
+                    toExploreFromNext = t;
             }
 
-            tilesToExplore.Clear();
+            foreach (Tile nt in GetNeighbouringTiles(toExploreFromNext))
+                newNeighbours.AddLast(new NeighbouringTiles(toExploreFromNext, nt));
+
+            tilesAlreadyExplored.AddLast(toExploreFromNext);
+            tilesToExplore.Remove(toExploreFromNext);
 
             foreach (NeighbouringTiles nt in newNeighbours)
             {
+                //TODO: is there an error here? Is it possible ot find a shortest path?
                 if (ListContainsTile(tilesAlreadyExplored, nt.newTileFound))
                 {
                     //check if newest connection has a shorter path to tile, update if so
@@ -280,8 +226,10 @@ static public class PathFinding
 
             #region Debug Info
 
-            // bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesToExplore == " + tilesToExplore.Count));
-            // bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("number of tilesAlreadyExplored == " + tilesAlreadyExplored.Count));
+            // foreach (Tile t in map)
+            // {
+            //     bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.white));
+            // }
 
             foreach (Tile t in tilesAlreadyExplored)
             {
@@ -292,8 +240,10 @@ static public class PathFinding
             {
                 bootstrapper.EnqueueDebugAction(new DebugQueueTileColourChange(bootstrapper, t, UnityEngine.Color.yellow));
                 //bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("score == " + t.shortestPathScore));
-                bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
+                //bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
             }
+
+            bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
 
             //bootstrapper.EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
 
@@ -313,21 +263,19 @@ static public class PathFinding
                 LinkedList<Tile> shortestPath = new LinkedList<Tile>();
                 shortestPath.AddFirst(endTile);
 
-                //UnityEngine.Debug.Log("end tile score == " + endTile.shortestPathScore);
-
                 Tile pathingTile;
-                
+
                 do
                 {
                     pathingTile = shortestPath.First.Value;
                     int toLookFor = pathingTile.shortestPathScore - 1;
 
-                    foreach (Tile t in map)
+                    foreach (Tile t in GetNeighbouringTiles(pathingTile))
                     {
                         if (t.shortestPathScore == toLookFor)
                         {
                             shortestPath.AddFirst(t);
-                            //UnityEngine.Debug.Log(t.x + "," + t.y);
+                            //UnityEngine.Debug.Log(t.x + "," + t.y + " score == " + t.shortestPathScore);
                             break;
                         }
                     }
@@ -339,9 +287,10 @@ static public class PathFinding
             }
 
             #endregion
+
         }
 
-        return new LinkedList<Tile>();
+        return null;
     }
 
 }

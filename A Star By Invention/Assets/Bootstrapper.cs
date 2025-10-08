@@ -29,7 +29,7 @@ public class Bootstrapper : MonoBehaviour
 
         #endregion
 
-        HighlightTiles(PathFinding.GetObstacleTiles(), UnityEngine.Color.gray);
+        HighlightTiles(PathFinding.GetObstacleTiles(), Color.gray);
 
         #region Create Agent
 
@@ -49,20 +49,19 @@ public class Bootstrapper : MonoBehaviour
 
         debugQueue = new Queue<DebugQueueAbstractAction>();
 
-        LinkedList<Tile> shortestPath = PathFinding.GetShortestPath();
+        LinkedList<Tile> shortestPath = PathFinding.GetShortestPath(0,0,9,9);
 
         if (shortestPath != null)
         {
-            EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(UnityEngine.KeyCode.Space));
+            EnqueueDebugAction(new DebugQueueHoldUntilButtonPress(KeyCode.Space));
 
             foreach (Tile t in shortestPath)
             {
-                EnqueueDebugAction(new DebugQueueTileColourChange(this, t, UnityEngine.Color.red + UnityEngine.Color.blue));
+                EnqueueDebugAction(new DebugQueueTileColourChange(this, t, Color.red + Color.blue));
                 //bootstrapper.EnqueueDebugAction(new DebugQueueLogMsg("score == " + t.shortestPathScore));
                 EnqueueDebugAction(new DebugQueueHoldUntilTimeHasPassed(0.15f));
             }
         }
-
 
     }
 
