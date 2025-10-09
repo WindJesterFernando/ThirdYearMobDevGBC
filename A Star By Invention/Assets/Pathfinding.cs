@@ -61,26 +61,53 @@ static public class PathFinding
 
         #region Setup Obstacle Tiles
 
-        map[0, 3].isObstacle = true;
-        map[1, 3].isObstacle = true;
-        map[2, 3].isObstacle = true;
+        // map[0, 3].isObstacle = true;
+        // map[1, 3].isObstacle = true;
+        // map[2, 3].isObstacle = true;
 
-        map[1, 8].isObstacle = true;
-        map[2, 8].isObstacle = true;
-        map[3, 8].isObstacle = true;
+        // map[1, 8].isObstacle = true;
+        // map[2, 8].isObstacle = true;
+        // map[3, 8].isObstacle = true;
 
-        for (int i = 0; i < MapSizeY - 1; i++)
-        {
-            map[4, i].isObstacle = true;
-        }
+        // for (int i = 0; i < MapSizeY - 1; i++)
+        // {
+        //     map[4, i].isObstacle = true;
+        // }
 
-        for (int i = 1; i < MapSizeY; i++)
-        {
-            if (i == 3)
-            //if (i == 5)
-            continue;
-            map[7, i].isObstacle = true;
-        }
+        // for (int i = 1; i < MapSizeY; i++)
+        // {
+        //     if (i == 3)
+        //     //if (i == 5)
+        //     continue;
+        //     map[7, i].isObstacle = true;
+        // }
+
+
+
+        // map[1, 4].isObstacle = true;
+        // map[2, 4].isObstacle = true;
+        // map[3, 4].isObstacle = true;
+        // map[4, 4].isObstacle = true;
+
+        // map[4, 4].isObstacle = true;
+        // map[4, 3].isObstacle = true;
+        // map[4, 2].isObstacle = true;
+        // map[4, 1].isObstacle = true;
+
+
+
+
+        map[1, 5].isObstacle = true;
+        map[2, 5].isObstacle = true;
+        map[3, 5].isObstacle = true;
+        map[4, 5].isObstacle = true;
+
+        map[5, 5].isObstacle = true;
+        map[5, 4].isObstacle = true;
+        map[5, 3].isObstacle = true;
+        map[5, 2].isObstacle = true;
+
+
 
         #endregion
     }
